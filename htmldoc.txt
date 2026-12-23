@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Text Summarizer</title>
+  <style>
+    body{
+      background-color: pink;
+      font-family: Arial, sans-serif;
+      margin:0;
+      padding:1px;
+      color: black;
+    }
+    .container{
+      max-width: 800px;
+      margin: auto;
+      padding: 20px;
+      border-radius: 5px;
+      background-color: yellow;
+    }
+    h1{
+      text-align: center;
+      color: black;
+    }
+    h3{
+      text-align: center;
+      color: black;
+    }
+    p{
+      text-align: center;
+      color: black;
+    }
+    form{
+      margin-top: 20px;
+      text-align: center;
+    }
+    textarea {
+      display: block;
+      width: 80%;
+      height: 200px;
+      padding: 10px;
+      margin: 0 auto;
+      border-radius: 5px;
+      box-sizing: border-box;
+  }
+    button{
+      background-color: black;
+      color: white;
+      padding: 10px 20px;
+      border: none;
+      border-radius: 5px;
+      cursor: pointer;
+    }
+    button:hover{
+      background-color: #555;
+    }
+    .summary_output{
+      margin-top: 20px;
+      text-align: center;
+      width: 100%;
+      padding: 2px;
+      border-radius: 5px;
+    }
+    .summary_heading{
+      padding: 5px;
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+<div class = "container">
+    <h1>Text Summerizer</h1>
+    <h3>Using HuggingFace Transformer</h3>
+    <p>Write or paste your content below for quick summarization</p>
+
+    <form id="summarization_form">
+      <textarea id="dialogue_input" placeholder="Enter your text here..." required></textarea>
+      <button type="submit">Summarize</button>
+    </form>
+
+    <div class="summary_output">
+      <h3 id="summary_heading">Content Summary</h3>
+      <p id="summary_text"></p>
+    </div>
+</div>
+<script>
+
+  document.getElementById("summarization_form").addEventListener("submit", async (event) => {
+    event.preventDefault();
+
+    // Get references to HTML elements
+    const dialogue_input = document.getElementById("dialogue_input");
+    const summary_text = document.getElementById("summary_text");
+    const submit_button = document.querySelector("#summarization_form button");
+
+    const dialogue = dialogue_input.value.trim();
+
+    if (!dialogue) {
+        summary_text.textContent = "Please enter some text.";
+        return;
+    }
+
+    // Show processing message
+    summary_text.textContent = "Processing...";
+    submit_button.disabled = true;
+
+    try {
+        // Send dialogue to FastAPI backend
+        const response = await fetch("/summarize/", {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify({ dialogue: dialogue })
+        });
+
+        if (!response.ok) {
+            throw new Error(`Server error: ${response.status}`);
+        }
+
+        // Receive JSON response
+        const data = await response.json();
+
+        // Display summary
+        summary_text.textContent = data.summary || "No summary returned.";
+
+    } catch (error) {
+        console.error("Summarization error:", error);
+        summary_text.textContent = `Error: ${error.message}`;
+
+    } finally {
+        submit_button.disabled = false;
+    }
+});
+</script>
+</body>
+</html>
